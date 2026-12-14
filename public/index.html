@@ -346,6 +346,52 @@ span.rcvb{opacity:.85;cursor:default}
 .ev2{display:flex;gap:6px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.25}.ev2 .m{width:26px;flex:none;color:var(--mut);font-size:11px;padding-top:1px}.ev2.ed{cursor:pointer}.ev2.ed:active{background:var(--bg2)}
 .macc{animation:macc .22s ease;overflow:hidden;padding-bottom:12px}@keyframes macc{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .mchev{flex:none;transition:transform .2s}
+/* ===== Nuova grafica (v1.11.0) ===== */
+:root{color-scheme:dark;--bg:#0E0E10;--bg2:#252529;--card:#1C1C1F;--line:#33363A;--tx:#f2f4f7;--mut:#9096a0;--ac:#d1ff42;--vd:#252E17;--gold:#F5C542;--t2:#BFC4CB;--fd:'Oswald','Anton',Impact,sans-serif;--fb:'Inter',system-ui,-apple-system,sans-serif}
+html,body{font-family:var(--fb);background:var(--bg);padding-bottom:100px}
+h1,h2,h3{font-family:var(--fd);font-weight:600;letter-spacing:0}
+h2{font:600 21px/31px var(--fd);margin:0 0 10px}
+h3{font:600 21px/31px var(--fd);margin:14px 0 8px;color:var(--tx);text-transform:none}
+main{padding:6px 20px 28px;max-width:560px}
+header{position:sticky;top:env(safe-area-inset-top,0px);height:94px;padding:0 20px;gap:12px;align-items:center;background:var(--bg);border:0;backdrop-filter:none}
+.ht{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;padding-top:4px}
+header h1{font-family:var(--fd);font-weight:400;font-size:32px;line-height:1.1;letter-spacing:0;margin:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eb{font:400 10px/12px var(--fb);letter-spacing:0;text-transform:none;color:var(--ac)}
+.eb small{font-size:10px;color:var(--mut);margin-left:4px}
+.hb{display:flex;align-items:center;gap:12px}
+.bell{width:20px;height:20px;border:0;background:none;padding:0;display:flex;align-items:center;justify-content:center;border-radius:0;font-size:0;position:relative;cursor:pointer}
+.bell i{right:-8px;top:-8px}
+.hav{width:36px;height:36px;border-radius:50%;border:1px solid var(--ac);background:var(--vd);color:var(--ac);font:600 16px var(--fd);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
+.btn{border-radius:8px;font:700 13px var(--fb);padding:11px 16px}
+.btn.sm{padding:8px 12px;font-size:13px;border-radius:8px}
+.btn.sec{background:var(--bg2);color:var(--tx);border:0}
+.btn.dan{border-radius:8px}
+.panel,.tile{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.panel{padding:16px;margin-bottom:12px}
+.chip{border-radius:8px;background:var(--card);border:0;color:var(--mut);font-size:12px;padding:9px 12px}
+.chip.on{background:var(--ac);color:#10120B;font-weight:600}
+.sheet{border-radius:16px 16px 0 0}
+input[type=text],input[type=number],input[type=date],input[type=time],input[type=datetime-local],input[type=search],select,textarea{border-radius:8px}
+nav{height:92px;padding:10px 12px 8px;border-top:1px solid var(--line);background:var(--bg);gap:4px;align-items:flex-start}
+nav button{flex:1;padding:0;gap:5px;font:500 10px/12px var(--fb);color:var(--mut)}
+nav button i{display:flex;align-items:center;justify-content:center;width:34px;height:32px;border-radius:8px;background:transparent;color:var(--mut);font-size:19px}
+nav button.on{color:var(--ac);font-weight:700}
+nav button.on i{color:var(--ac)}
+nav button:nth-child(3) i{width:44px;height:32px;background:var(--vd)}
+nav button:nth-child(3).on i{background:var(--ac);color:#10120B}
+.seg2,[data-cb=calcio],[data-cb=prof]{display:flex;gap:4px;background:var(--card);border-radius:8px;padding:4px;margin:0 0 20px;overflow-x:auto;scrollbar-width:none;justify-content:safe center}
+.seg2::-webkit-scrollbar,[data-cb=calcio]::-webkit-scrollbar,[data-cb=prof]::-webkit-scrollbar{display:none}
+.seg2 button,[data-cb=calcio] .cchip,[data-cb=prof] .cchip{flex:none;height:34px;min-width:62px;border:0;border-radius:6px;background:transparent;color:var(--mut);font:500 13px var(--fb);cursor:pointer;display:flex;align-items:center;justify-content:center;white-space:nowrap;padding:0 12px}
+.seg2 button.on,[data-cb=calcio] .cchip.on,[data-cb=prof] .cchip.on{background:var(--bg2);color:var(--ac);font-weight:700}
+.rsvp{gap:8px}
+.rsvp button{height:34px;border:0;border-radius:8px;background:var(--bg2);color:var(--tx);font:700 13px var(--fb);padding:0}
+.rsvp button.on,.rsvp button.on.y{background:var(--ac);color:#10120B;border:0}
+.rsvp button.on.m{background:var(--gold);color:#10120B;border:0}
+.rsvp button.on.n{background:#BC0003;color:#F2F4F7;border:0}
+.score .t{font:400 22px var(--fd)}.score .n{font:400 36px var(--fd);letter-spacing:0}
+.mcard{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.bar,.pbar{background:var(--bg2);border-radius:3px}
+.empty{color:var(--mut);text-align:center;padding:24px 0}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script src="shim.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -356,7 +402,7 @@ span.rcvb{opacity:.85;cursor:default}
  <div style="width:26px;height:26px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ac);animation:bootspin .8s linear infinite"></div>
 </div>
 <style>@keyframes bootspin{to{transform:rotate(360deg)}}</style>
-<header><h1>MIS<span>TER</span> <small id="ver" style="font-size:10px;font-weight:400;letter-spacing:1px;color:#555;vertical-align:middle"></small></h1><div class="hb"><button class="bell" data-act="bell" aria-label="Notifiche">🔔<i id="bdg"></i></button><button class="btn sec sm" data-act="menu">Impostazioni</button></div></header>
+<header><div class="ht"><div class="eb">MISTER<small id="ver"></small></div><h1 id="hT">Home</h1></div><div class="hb"><button class="bell" data-act="bell" aria-label="Notifiche"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#9096A0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.57 17.5a1.67 1.67 0 0 0 2.86 0M2.7 12.97a.83.83 0 0 0 .63 1.37h13.34a.83.83 0 0 0 .62-1.37C16.2 12.16 15 11.25 15 7.5a5 5 0 0 0-10 0c0 3.75-1.2 4.66-2.3 5.47z"/></svg><i id="bdg"></i></button><button class="hav" data-act="menu" id="hAv" aria-label="Impostazioni">⚙</button></div></header>
 <main id="view"></main>
 <nav id="nav"></nav>
 <div id="modal"></div>
@@ -525,12 +571,18 @@ const GROUPS=[
 const KEYS=[],LBL={};GROUPS.forEach(g=>g.stats.forEach(s=>{KEYS.push(s[0]);LBL[s[0]]=s[1]}));
 const GKK=['div','han','kic','ref','gpo'];
 const DEF={};KEYS.forEach(k=>DEF[k]=GKK.includes(k)?25:50);
-const VERSION='1.10.0';
+const VERSION='1.11.0';
 /* Cronologia aggiornamenti: aggiungi una voce in cima ad ogni release e aggiorna VERSION sopra.
    Voce = [tipo, testo, soloAdmin?]  ·  tipo: 'new' novità · 'imp' miglioramento · 'bug' correzione.
    Le voci soloAdmin (3° elemento true) NON compaiono mai nelle notifiche né ai giocatori. */
 const CLT={new:['✨','Novità','novità'],imp:['🔧','Miglioramenti','miglioramenti'],bug:['🐞','Correzioni','bug risolti']};
 const CHANGELOG=[
+ {v:'1.11.0',d:'14 dic 2026',items:[
+  ['imp','Nuova grafica: font Oswald/Inter, header con titolo della sezione e iniziali del tuo giocatore, barra di navigazione, bottoni, pannelli e selettori ridisegnati'],
+  ['new','Partite già giocate: l\'admin può inserirle a posteriori (data, risultato, azioni, voti, presenti, premi) partendo da «Inserisci partita già giocata» nella schermata squadre',1],
+  ['new','Votazioni 48h avviabili anche su partite già salvate: pulsante «Avvia votazioni» nella scheda partita (una sola volta, con notifica Voti)',1],
+  ['bug','Scheda partita: tolto un apice di troppo sotto i voti']
+ ].map(x=>x[2]?[x[0],x[1],true]:x)},
  {v:'1.10.0',d:'11 dic 2026',items:[
   ['new','Delegati partita: l\'admin può affidare a 2-3 partecipanti con account l\'inserimento di risultato, gol e assist e l\'avvio delle votazioni'],
   ['imp','Le votazioni di una partita si possono avviare una sola volta'],
@@ -1041,7 +1093,8 @@ function viewSetup(){
   <div class="panel"><div class="row sp small"><b>${Math.round(a)}</b><span class="mut">Differenza forza: <b style="color:${Math.abs(a-b)<=1.5?'#34d399':Math.abs(a-b)<=3.5?'#facc15':'#f87171'}">${Math.abs(a-b).toFixed(1)}</b></span><b>${Math.round(b)}</b></div><div class="meter" style="margin-top:6px"><i style="width:${a/tot*100}%;background:var(--ac2)"></i><i style="width:${b/tot*100}%;background:var(--ac)"></i></div></div>
   <p class="small mut">Tocca due giocatori per scambiarli, oppure uno e "Sposta qui".</p>
   ${delBox()}
-  <div class="row wrap"><button class="btn sec sm" data-act="gen">🔄 Rigenera</button><button class="btn sec sm" data-act="shareTeams">📤</button><button class="btn sec sm" data-act="prepToggle">✏️ Convocati</button><button class="btn grow" data-act="start">▶ Inizia partita</button></div>`}
+  <div class="row wrap"><button class="btn sec sm" data-act="gen">🔄 Rigenera</button><button class="btn sec sm" data-act="shareTeams">📤</button><button class="btn sec sm" data-act="prepToggle">✏️ Convocati</button><button class="btn grow" data-act="start">▶ Inizia partita</button></div>
+  ${VA()?`<button class="btn sec blk" data-act="pastNew" style="margin-top:8px">📅 Inserisci partita già giocata</button>`:''}`}
  if(!hasTeams&&!PREP)return`<h3 style="margin-top:14px">Prepara squadre</h3><button class="btn blk" data-act="prepToggle">⚙️ Prepara squadre</button>`;
  const picker=(!hasTeams||PREP)?`<h2 style="margin-top:14px">${hasTeams?'Convocati':'Nuova partita'}</h2>
  <div class="row" style="margin-bottom:12px">${[5,7,11].map(n=>`<span class="chip ${fm===n?'on':''}" data-act="fmt" data-n="${n}" style="flex:1;justify-content:center;padding:9px">${n} vs ${n}</span>`).join('')}</div>
@@ -1135,16 +1188,22 @@ function matchBody(m){
  return`<div class="row" style="gap:6px;justify-content:flex-end;margin-bottom:8px"><button class="btn sm" data-act="shareMatch" data-id="${m.id}">📤 Condividi</button>${VA()?`<button class="btn sec sm" data-act="meStart" data-id="${m.id}">✎ Modifica</button><button class="btn dan sm" data-act="delM" data-id="${m.id}">Elimina</button>`:''}</div>
  <div class="panel"><div class="small mut" style="text-align:center">${new Date(m.date).toLocaleString('it-IT')} · ${m.format} vs ${m.format}</div><div class="score"><div class="t">${esc(m.A.name)}</div><div class="n">${m.sa} - ${m.sb}</div><div class="t">${esc(m.B.name)}</div></div>
  <div style="text-align:center;margin-top:6px"><span class="bdg ${c}">${l}</span> <span class="small mut">Forza prevista ${m.predA.toFixed(0)} vs ${m.predB.toFixed(0)}</span></div>${mv&&!(m.awards&&m.awards.mvp)?`<div style="text-align:center;margin-top:8px">⭐ MVP: <b>${esc(mv.name)}</b> (${mr(m,mv.id)})</div>`:''}${aw}</div>
- ${voteBox(m)}${VA()?auditBox(m):''}
+ ${voteBox(m)}${VA()&&!mOpen(m)&&!S.mvotes.some(v=>v.m===m.id)&&!(m.audit&&m.audit.votes)?`<button class="btn blk" data-act="voteStart" data-id="${m.id}" style="margin-bottom:12px">🗳️ Avvia votazioni (48h)</button>`:''}${VA()?auditBox(m):''}
  <h3>Reti e assist</h3>${m.events.length?scoreTable(m.events,m):''}<h3>Azioni salienti</h3>${m.events.length?evCols(m,false):'<div class="mut small">Nessun episodio.</div>'}
- ${mOpen(m)?`<div class="panel small mut" style="margin-top:8px">🗳️ Votazione in corso · voti visibili tra ${hLeft(m)}</div>`:(`<h3>Voti</h3><div class="teams"><div class="panel"><b class="small">${esc(m.A.name)}</b>${rt('A')}</div><div class="panel"><b class="small">${esc(m.B.name)}</b>${rt('B')}</div></div>\``)}`;
+ ${mOpen(m)?`<div class="panel small mut" style="margin-top:8px">🗳️ Votazione in corso · voti visibili tra ${hLeft(m)}</div>`:(`<h3>Voti</h3><div class="teams"><div class="panel"><b class="small">${esc(m.A.name)}</b>${rt('A')}</div><div class="panel"><b class="small">${esc(m.B.name)}</b>${rt('B')}</div></div>`)}`;
 }
 
+/* avvia la finestra di voto (48h) su una partita già salvata, con traccia e notifica "Voti" */
+function startVotes(m){
+ const me=myPid(),w={by:me||null,name:me?nm(me):'Admin',at:Date.now()};
+ m.vote={until:Date.now()+H48};m.audit=Object.assign({},m.audit||{},{votes:w});
+ NT('rate_request','🗳️ Vota la partita!',`${m.A.name} ${m.sa}-${m.sb} ${m.B.name} · hai 48 ore per votare i compagni`,'./?mid='+m.id,[...(m.A.played||m.A.pids),...(m.B.played||m.B.pids)].filter(id=>getP(id)));
+}
 function viewMatchEdit(){
  const m=MEDIT,pl=T=>(m[T].played||m[T].pids).filter(id=>getP(id)),all=[...pl('A').map(id=>[id,'A']),...pl('B').map(id=>[id,'B'])];
  const opt=()=>all.map(([id,T])=>`<option value="${id}">${esc(nm(id))} (${esc(m[T].name)})</option>`).join('');
  const rt=T=>pl(T).map(id=>`<div class="row sp" style="padding:3px 0;gap:6px"><span class="small" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(nm(id))}</span><input type="number" data-mr="${id}" value="${m.ratings[id]??''}" min="1" max="10" step="0.5" style="width:64px;flex:none;padding:6px"></div>`).join('');
- return`<h2>Modifica partita</h2>
+ return`<h2>${m.isNew?'Partita già giocata':'Modifica partita'}</h2>${m.isNew?'<div class="small mut" style="margin:-4px 0 10px">Imposta data, risultato, azioni e voti. Poi salva, oppure salva e avvia subito le votazioni (48h).</div>':''}
  <div class="panel"><label style="margin-top:0">Data e ora</label>${dtPick('meD',m.date)}
  <div class="row" style="gap:8px"><div class="grow"><label>Squadra A</label><input type="text" id="meA" value="${esc(m.A.name)}"></div><div class="grow"><label>Squadra B</label><input type="text" id="meB" value="${esc(m.B.name)}"></div></div>
  <label>Risultato</label><div class="row" style="gap:8px"><input type="number" id="meSa" value="${m.sa}" min="0" style="text-align:center;font-size:20px;font-weight:800"><b>–</b><input type="number" id="meSb" value="${m.sb}" min="0" style="text-align:center;font-size:20px;font-weight:800"></div>
@@ -1153,7 +1212,8 @@ function viewMatchEdit(){
  <h3>Voti</h3><div class="teams"><div class="panel"><b class="small">${esc(m.A.name)}</b>${rt('A')}</div><div class="panel"><b class="small">${esc(m.B.name)}</b>${rt('B')}</div></div>
  <h3>Presenti (${pl('A').length+pl('B').length})</h3><div class="panel"><div class="small mut" style="margin-bottom:8px">Titolari e panchinari: chi è attivo vota, viene votato e conta le presenze. Tocca per togliere o rimettere.</div>${['A','B'].map(T=>`<div class="small" style="font-weight:700;margin:6px 0 4px">${esc(m[T].name)}</div><div class="row wrap">${m[T].pids.filter(getP).map(id=>`<span class="chip ${(m[T].played||m[T].pids).includes(id)?'on':''}" data-act="meTog" data-t="${T}" data-id="${id}">${esc(nm(id))}</span>`).join('')}</div>`).join('')}</div>
  <h3>Premi</h3><div class="panel">${AWARDS.map(([k,i,l])=>`<div class="row sp" style="padding:4px 0"><span>${i} ${l}${AWARDS.find(a=>a[0]===k)[3]?'':' <span class="small mut">(disattivo)</span>'}</span><select data-maw="${k}" style="width:150px"><option value="">—</option>${all.map(([id])=>`<option value="${id}" ${(m.awards||{})[k]===id?'selected':''}>${esc(nm(id))}</option>`).join('')}</select></div>`).join('')}</div>
- <div class="row" style="margin-top:14px;gap:8px"><button class="btn sec" data-act="meCancel">Annulla</button><button class="btn grow" data-act="meSave">💾 Salva modifiche</button></div>`;
+ <div class="row" style="margin-top:14px;gap:8px"><button class="btn sec" data-act="meCancel">Annulla</button><button class="btn ${m.isNew?'sec ':''}grow" data-act="meSave">💾 ${m.isNew?'Salva partita':'Salva modifiche'}</button></div>
+ ${m.isNew?'<button class="btn blk" data-act="meSave" data-vs="1" style="margin-top:8px">🗳️ Salva e avvia votazioni (48h)</button>':''}`;
 }
 function eeSync(){const v=$('#eeMin');if(v&&EE)EE.min=v.value}
 function eeModal(){
@@ -2057,9 +2117,25 @@ const A={
   if(pen&&EE.cs)ev.cs=EE.cs;if(EE.type==='psave'&&EE.sh)ev.sh=EE.sh;
   if(EE.i>=0)MEDIT.events[EE.i]=ev;else MEDIT.events.push(ev);
   MEDIT.events.sort((a,b)=>(a.min||0)-(b.min||0));[MEDIT.sa,MEDIT.sb]=scoreOf(MEDIT.events);EE=null;closeModal();const y=window.scrollY;render();window.scrollTo(0,y)},
- meSave:()=>{meSync();const i=S.matches.findIndex(x=>x.id===MEDIT.id);if(i<0){MEDIT=null;render();return}
+ pastNew:()=>{if(!VA())return;const su=S.setup;if(!su.A||!su.B||!su.A.pids.length||!su.B.pids.length){toast('Genera prima le squadre');return}
+  const fm=su.format,gk={},lu={};['A','B'].forEach(T=>{const sl=slotsOf(fm,su[T].formation);lu[T]=assign(su[T].pids,sl);gk[T]=lu[T][0]});
+  const d=new Date();d.setDate(d.getDate()-1);d.setHours(21,0,0,0);
+  const tm=T=>({name:su[T].name,formation:su[T].formation,pids:su[T].pids.slice(),played:su[T].pids.filter(getP)});
+  const m={id:uid(),isNew:true,date:d.getTime(),format:fm,A:tm('A'),B:tm('B'),events:[],ratings:{},sa:0,sb:0,gk,motm:null,predA:lineRating(lu.A,slotsOf(fm,su.A.formation)),predB:lineRating(lu.B,slotsOf(fm,su.B.formation)),evo:{},awards:{},ovrs:{},vote:{until:0}};
+  [...m.A.played,...m.B.played].forEach(id=>m.ratings[id]=6);
+  MEDIT=m;S.ui.tab='calcio';S.ui.sub.calcio='res';S.ui.mid=m.id;render();window.scrollTo(0,0)},
+ meSave:d=>{meSync();const nw=!!MEDIT.isNew,i=S.matches.findIndex(x=>x.id===MEDIT.id);if(i<0&&!nw){MEDIT=null;render();return}
   let motm=MEDIT.awards.mvp||null;if(!motm){let b=-1;Object.entries(MEDIT.ratings).forEach(([id,v])=>{if(v>b){b=v;motm=id}})}MEDIT.motm=motm;
+  if(nw){const m=MEDIT;delete m.isNew;
+   ['A','B'].forEach(T=>(m[T].played||m[T].pids).forEach(id=>{if(m.ratings[id]===6){const b=bonusOf(m,id,T);if(b)m.ratings[id]=clamp(Math.round((6+b)*2)/2,3,10)}}));
+   [m.sa,m.sb]=scoreOf(m.events);computeEff();S.players.forEach(p=>{m.ovrs[p.id]=ovr(p)});
+   const me=myPid(),w={by:me||null,name:me?nm(me):'Admin',at:Date.now()};m.delegates=[];m.audit={result:w,closed:w,added:true};
+   S.matches.push(m);S.setup.A=S.setup.B=null;PREP=false;
+   if(d&&d.vs)startVotes(m);
+   OPENM=m.id;MEDIT=null;S.ui.mid=null;save();render();window.scrollTo(0,0);toast(d&&d.vs?'Partita salvata, votazioni avviate ✓':'Partita aggiunta ✓');return}
   S.matches[i]=MEDIT;OPENM=MEDIT.id;MEDIT=null;S.ui.mid=null;save();render();window.scrollTo(0,0);toast('Partita aggiornata ✓')},
+ voteStart:d=>{const m=S.matches.find(x=>x.id===d.id);if(!m||!VA()||mOpen(m))return;if(S.mvotes.some(v=>v.m===m.id)||(m.audit&&m.audit.votes)){toast('Votazioni già avviate');return}
+  ASK('Avviare le votazioni (48h) per questa partita? I giocatori riceveranno la notifica.',()=>{startVotes(m);save();render();toast('Votazioni avviate ✓')})},
  backM:()=>{S.ui.mid=null;MEDIT=null;render()},
  
  /* menu */
@@ -2462,6 +2538,14 @@ render();
 initDB();
 setTimeout(hideBoot,8000); /* non bloccare l'app per sempre se la sync non risponde */
 (function(){const v=document.getElementById('ver');if(v)v.textContent='v'+VERSION})();
+/* intestazione: titolo = voce di menu attiva, avatar = iniziali del proprio giocatore */
+function hdrSync(){try{
+ const b=$('#nav button.on'),t=$('#hT'),av=$('#hAv');
+ if(b&&t){const i=b.querySelector('i'),x=b.textContent.replace(i?i.textContent:'','').trim();if(x)t.textContent=x}
+ if(av){const me=myPid();av.textContent=me?ini(nm(me)):'⚙'}
+}catch(e){}}
+try{new MutationObserver(hdrSync).observe($('#nav'),{childList:true,subtree:true})}catch(e){}
+hdrSync();
 
 /* zoom card: tieni premuto su una card */
 (function(){let t=null,x0=0,y0=0,hit=false,tgt=null;
