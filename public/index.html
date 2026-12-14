@@ -571,12 +571,15 @@ const GROUPS=[
 const KEYS=[],LBL={};GROUPS.forEach(g=>g.stats.forEach(s=>{KEYS.push(s[0]);LBL[s[0]]=s[1]}));
 const GKK=['div','han','kic','ref','gpo'];
 const DEF={};KEYS.forEach(k=>DEF[k]=GKK.includes(k)?25:50);
-const VERSION='1.11.2';
+const VERSION='1.11.3';
 /* Cronologia aggiornamenti: aggiungi una voce in cima ad ogni release e aggiorna VERSION sopra.
    Voce = [tipo, testo, soloAdmin?]  ·  tipo: 'new' novità · 'imp' miglioramento · 'bug' correzione.
    Le voci soloAdmin (3° elemento true) NON compaiono mai nelle notifiche né ai giocatori. */
 const CLT={new:['✨','Novità','novità'],imp:['🔧','Miglioramenti','miglioramenti'],bug:['🐞','Correzioni','bug risolti']};
 const CHANGELOG=[
+ {v:'1.11.3',d:'14 dic 2026',items:[
+  ['bug','Salvataggio partita: se qualcosa va storto compare il messaggio di errore invece di non fare nulla',1]
+ ].map(x=>x[2]?[x[0],x[1],true]:x)},
  {v:'1.11.2',d:'14 dic 2026',items:[
   ['bug','Partita già giocata: dopo il salvataggio si apre la scheda in Risultati, invece di tornare alla schermata squadre vuota']
  ].map(x=>x[2]?[x[0],x[1],true]:x)},
@@ -2154,7 +2157,8 @@ const A={
   const m={id:uid(),isNew:true,date:d.getTime(),format:fm,A:tm('A'),B:tm('B'),events:[],ratings:{},sa:0,sb:0,gk,motm:null,predA:lineRating(lu.A,slotsOf(fm,su.A.formation)),predB:lineRating(lu.B,slotsOf(fm,su.B.formation)),evo:{},awards:{},ovrs:{},vote:{until:0}};
   [...m.A.played,...m.B.played].forEach(id=>m.ratings[id]=6);
   MEDIT=m;S.ui.tab='calcio';S.ui.sub.calcio='res';S.ui.mid=m.id;render();window.scrollTo(0,0)},
- meSave:d=>{meSync();const nw=!!MEDIT.isNew,i=S.matches.findIndex(x=>x.id===MEDIT.id);if(i<0&&!nw){MEDIT=null;render();return}
+ meSave:d=>{try{return A.meSave0(d)}catch(e){console.error('meSave',e);toast('Errore salvataggio: '+(e&&e.message||e),9000)}},
+ meSave0:d=>{meSync();const nw=!!MEDIT.isNew,i=S.matches.findIndex(x=>x.id===MEDIT.id);if(i<0&&!nw){MEDIT=null;render();return}
   let motm=MEDIT.awards.mvp||null;if(!motm){let b=-1;Object.entries(MEDIT.ratings).forEach(([id,v])=>{if(v>b){b=v;motm=id}})}MEDIT.motm=motm;
   if(nw){const m=MEDIT;delete m.isNew;
    ['A','B'].forEach(T=>(m[T].played||m[T].pids).forEach(id=>{if(m.ratings[id]===6){const b=bonusOf(m,id,T);if(b)m.ratings[id]=clamp(Math.round((6+b)*2)/2,3,10)}}));
