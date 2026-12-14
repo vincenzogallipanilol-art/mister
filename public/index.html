@@ -470,7 +470,7 @@ let DB=null,ready=false,inflight=0,pending={},chain=Promise.resolve(),stale=fals
 const shadow=new Map();
 const stab=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(q=>[q,x[q]])):x);
 function docsOf(){const m=new Map();S.players.forEach(p=>m.set('players/'+p.id,p));S.rosters.forEach(r=>m.set('rosters/'+r.id,r));S.matches.forEach(x=>m.set('matches/'+x.id,x));['events','rsvps','ratings','links','pairs','mvotes','notifs','feedback','fbvotes','seasons'].forEach(c=>S[c].forEach(x=>m.set(c+'/'+x.id,x)));m.set('state/setup',{data:S.setup});m.set('state/live',{data:S.live});return m}
-function enqueue(fn){inflight++;chain=chain.then(fn).catch(e=>{toast(e&&e.code==='invalid_argument'?'Sola lettura: non puoi modificare':'Errore di sincronizzazione')}).finally(()=>{inflight--;if(!inflight){const p=Object.values(pending);pending={};p.forEach(f=>f())}})}
+function enqueue(fn){inflight++;chain=chain.then(fn).catch(e=>{{console.error('sync',e);toast(e&&e.code==='invalid_argument'?'Salvataggio rifiutato dal server (permessi): '+(e.message||''):'Errore di sincronizzazione: '+((e&&e.message)||e),8000)}}).finally(()=>{inflight--;if(!inflight){const p=Object.values(pending);pending={};p.forEach(f=>f())}})}
 function save(){
  try{localStorage.setItem(UIKEY,JSON.stringify(S.ui))}catch(e){}
  if(!DB){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Memoria piena: esporta un backup')}return}
@@ -571,12 +571,15 @@ const GROUPS=[
 const KEYS=[],LBL={};GROUPS.forEach(g=>g.stats.forEach(s=>{KEYS.push(s[0]);LBL[s[0]]=s[1]}));
 const GKK=['div','han','kic','ref','gpo'];
 const DEF={};KEYS.forEach(k=>DEF[k]=GKK.includes(k)?25:50);
-const VERSION='1.11.1';
+const VERSION='1.11.2';
 /* Cronologia aggiornamenti: aggiungi una voce in cima ad ogni release e aggiorna VERSION sopra.
    Voce = [tipo, testo, soloAdmin?]  ·  tipo: 'new' novità · 'imp' miglioramento · 'bug' correzione.
    Le voci soloAdmin (3° elemento true) NON compaiono mai nelle notifiche né ai giocatori. */
 const CLT={new:['✨','Novità','novità'],imp:['🔧','Miglioramenti','miglioramenti'],bug:['🐞','Correzioni','bug risolti']};
 const CHANGELOG=[
+ {v:'1.11.2',d:'14 dic 2026',items:[
+  ['bug','Partita già giocata: dopo il salvataggio si apre la scheda in Risultati, invece di tornare alla schermata squadre vuota']
+ ].map(x=>x[2]?[x[0],x[1],true]:x)},
  {v:'1.11.1',d:'14 dic 2026',items:[
   ['imp','Modifica partita: niente più minuti. Tocca un giocatore e inserisci i suoi bonus (gol, assist, rigori, cartellini, autogol) con + e −',1]
  ].map(x=>x[2]?[x[0],x[1],true]:x)},
@@ -2159,7 +2162,7 @@ const A={
    const me=myPid(),w={by:me||null,name:me?nm(me):'Admin',at:Date.now()};m.delegates=[];m.audit={result:w,closed:w,added:true};
    S.matches.push(m);S.setup.A=S.setup.B=null;PREP=false;
    if(d&&d.vs)startVotes(m);
-   OPENM=m.id;MEDIT=null;S.ui.mid=null;save();render();window.scrollTo(0,0);toast(d&&d.vs?'Partita salvata, votazioni avviate ✓':'Partita aggiunta ✓');return}
+   OPENM=m.id;MEDIT=null;S.ui.tab='calcio';S.ui.sub.calcio='res';S.ui.mid=null;save();render();window.scrollTo(0,0);toast(d&&d.vs?'Partita salvata, votazioni avviate ✓':'Partita aggiunta ✓');return}
   S.matches[i]=MEDIT;OPENM=MEDIT.id;MEDIT=null;S.ui.mid=null;save();render();window.scrollTo(0,0);toast('Partita aggiornata ✓')},
  voteStart:d=>{const m=S.matches.find(x=>x.id===d.id);if(!m||!VA()||mOpen(m))return;if(S.mvotes.some(v=>v.m===m.id)||(m.audit&&m.audit.votes)){toast('Votazioni già avviate');return}
   ASK('Avviare le votazioni (48h) per questa partita? I giocatori riceveranno la notifica.',()=>{startVotes(m);save();render();toast('Votazioni avviate ✓')})},
