@@ -31,7 +31,8 @@ npx web-push generate-vapid-keys
 
 ## Modelli di dati e permessi
 - `docs(path,col,id,data)`: players, rosters, matches, events, rsvps, ratings, links, pairs, state.
-- Admin: scrive tutto. Giocatore: solo i propri `rsvps`, `ratings` (campo `r` = suo giocatore) e `links`. Imposto tutto con RLS in SQL, non nel client.
+- Admin: scrive tutto. Giocatore: dalla migrazione 010 solo `ratings`, `rsvps`, `rosters`, `mvotes`, `notifs`, `feedback`, `fbvotes`, il proprio `links/<uid>` e il proprio `players/<pid>` (RLS in SQL; prima di 010 qualsiasi membro poteva scrivere qualsiasi riga).
+- Delegati partita: l'admin ne nomina fino a 3 (partecipanti con account) in `state/live.delegates`; scrivono solo tramite le RPC `delegate_save_live` e `delegate_close_match`, valide finché la partita è in corso.
 - `doc_log`: storico server di ogni insert/update/delete con utente, data, valore vecchio e nuovo (leggibile solo dagli admin).
 - Dati esistenti: dal vecchio artifact esporta il backup JSON (menu → Esporta) e importalo da admin (menu → Importa).
 

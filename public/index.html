@@ -411,6 +411,13 @@ let ADM=!window.claude,UID=null,USER=null;
 const canWrite=path=>ADM||/^(ratings|rsvps|links|rosters|mvotes|notifs|feedback|fbvotes)\//.test(path)||(!!myPid()&&path==='players/'+myPid());
 const VA=()=>ADM&&!S.ui.previewPlayer;
 const RE=()=>ADM||!!UID;
+/* delegati partita: valgono solo finché la partita è in corso (S.live) e solo per chi è nell'elenco */
+let SAVING=false;
+const hasLink=pid=>S.links.some(l=>l.p===pid);
+const DEL=()=>!ADM&&!!S.live&&!!myPid()&&(S.live.delegates||[]).includes(myPid());
+const OP=()=>VA()||DEL();
+async function delegRpc(fn,args){const sb=window.MisterSB;if(!sb)throw new Error('Connessione non disponibile');const r=await sb.rpc(fn,args);if(r.error)throw r.error;return r.data}
+const delegErr=e=>String((e&&e.message)||'Errore di sincronizzazione').replace(/^.*?(Non sei|Nessuna|Votazioni|Le votazioni|non autorizzato|Partita)/,'$1');
 S.setup=normSetup(S.setup);S.live=normLive(S.live);applyCfg();
 /* --- sync db condiviso --- */
 let DB=null,ready=false,inflight=0,pending={},chain=Promise.resolve(),stale=false;
@@ -423,7 +430,8 @@ function save(){
  if(!DB){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Memoria piena: esporta un backup')}return}
  if(!ready)return;
  const cur=docsOf();
- for(const [path,val] of cur){const j=stab(val);if(shadow.get(path)!==j){shadow.set(path,j);if(canWrite(path))enqueue(()=>DB.doc(path).set(JSON.parse(j)))}}
+ for(const [path,val] of cur){const j=stab(val);if(shadow.get(path)!==j){shadow.set(path,j);if(canWrite(path))enqueue(()=>DB.doc(path).set(JSON.parse(j)));
+  else if(path==='state/live'&&DEL()){const lv=JSON.parse(j).data;if(lv)enqueue(async()=>{try{await delegRpc('delegate_save_live',{p_live:lv})}catch(e){toast(delegErr(e),5000)}})}}}
  for(const path of [...shadow.keys()])if(!cur.has(path)){shadow.delete(path);if(canWrite(path))enqueue(()=>DB.doc(path).delete())}
 }
 function afterQ(){if(quietLinks){quietLinks=false;tkRender();return}if(ready)fbTick();afterRemote()}
@@ -517,12 +525,18 @@ const GROUPS=[
 const KEYS=[],LBL={};GROUPS.forEach(g=>g.stats.forEach(s=>{KEYS.push(s[0]);LBL[s[0]]=s[1]}));
 const GKK=['div','han','kic','ref','gpo'];
 const DEF={};KEYS.forEach(k=>DEF[k]=GKK.includes(k)?25:50);
-const VERSION='1.9.0';
+const VERSION='1.10.0';
 /* Cronologia aggiornamenti: aggiungi una voce in cima ad ogni release e aggiorna VERSION sopra.
    Voce = [tipo, testo, soloAdmin?]  ·  tipo: 'new' novità · 'imp' miglioramento · 'bug' correzione.
    Le voci soloAdmin (3° elemento true) NON compaiono mai nelle notifiche né ai giocatori. */
 const CLT={new:['✨','Novità','novità'],imp:['🔧','Miglioramenti','miglioramenti'],bug:['🐞','Correzioni','bug risolti']};
 const CHANGELOG=[
+ {v:'1.10.0',d:'11 dic 2026',items:[
+  ['new','Delegati partita: l\'admin può affidare a 2-3 partecipanti con account l\'inserimento di risultato, gol e assist e l\'avvio delle votazioni'],
+  ['imp','Le votazioni di una partita si possono avviare una sola volta'],
+  ['imp','Admin: sezione "Delegati" nella scheda partita e registro di chi ha inserito il risultato e avviato le votazioni',true],
+  ['imp','Admin: migrazione 010 — scrittura sui dati limitata lato server e funzioni dedicate ai delegati',true]
+ ]},
  {v:'1.9.0',d:'2 nov 2026',items:[
   ['new','Tabella reti e assist per squadra, in diretta e nei risultati'],
   ['new','Votazione post-partita a step: prima una squadra, poi l\'altra, poi i premi'],
@@ -1026,6 +1040,7 @@ function viewSetup(){
   teams=`<h3 style="margin-top:14px">Squadre</h3><div class="teams">${teamView('A',su.A,fm,SEL2)}${teamView('B',su.B,fm,SEL2)}</div>
   <div class="panel"><div class="row sp small"><b>${Math.round(a)}</b><span class="mut">Differenza forza: <b style="color:${Math.abs(a-b)<=1.5?'#34d399':Math.abs(a-b)<=3.5?'#facc15':'#f87171'}">${Math.abs(a-b).toFixed(1)}</b></span><b>${Math.round(b)}</b></div><div class="meter" style="margin-top:6px"><i style="width:${a/tot*100}%;background:var(--ac2)"></i><i style="width:${b/tot*100}%;background:var(--ac)"></i></div></div>
   <p class="small mut">Tocca due giocatori per scambiarli, oppure uno e "Sposta qui".</p>
+  ${delBox()}
   <div class="row wrap"><button class="btn sec sm" data-act="gen">🔄 Rigenera</button><button class="btn sec sm" data-act="shareTeams">📤</button><button class="btn sec sm" data-act="prepToggle">✏️ Convocati</button><button class="btn grow" data-act="start">▶ Inizia partita</button></div>`}
  if(!hasTeams&&!PREP)return`<h3 style="margin-top:14px">Prepara squadre</h3><button class="btn blk" data-act="prepToggle">⚙️ Prepara squadre</button>`;
  const picker=(!hasTeams||PREP)?`<h2 style="margin-top:14px">${hasTeams?'Convocati':'Nuova partita'}</h2>
@@ -1036,16 +1051,34 @@ function viewSetup(){
  <button class="btn blk" data-act="gen" ${su.pool.length<2?'disabled style="opacity:.5"':''}>⚖ Genera squadre bilanciate</button>`:'';
  return picker+teams;
 }
+/* sezione "Delegati": admin la gestisce (setup o partita in corso), il delegato vede solo l'avviso */
+function auditLine(l,a){return a&&a.at?`<div>${l}: <b>${esc(a.by&&getP(a.by)?nm(a.by):a.name||'?')}</b> · ${fdate(a.at)}</div>`:''}
+function delBox(){
+ const t=S.live||S.setup;if(!t||!t.A||!t.B)return'';
+ if(VA()){
+  const sel=(t.delegates||[]).filter(getP),ids=[...new Set([...t.A.pids,...t.B.pids])].filter(id=>getP(id)&&(hasLink(id)||sel.includes(id))).sort((a,b)=>nm(a).localeCompare(nm(b)));
+  const au=S.live&&S.live.audit?auditLine('Risultato inserito da',S.live.audit.result)+auditLine('Ultimo salvataggio di',S.live.audit.last):'';
+  return`<h3>Delegati <span class="small mut" style="font-weight:400">${sel.length}/3</span></h3><div class="panel"><div class="small mut" style="margin-bottom:8px">Fino a 3 partecipanti con account: inseriscono risultato, gol e assist per tutti e avviano le votazioni. I permessi finiscono quando le votazioni partono.</div>
+  ${ids.length?`<div class="row wrap">${ids.map(id=>`<span class="chip ${sel.includes(id)?'on':''}" data-act="delT" data-id="${id}">${esc(nm(id))}</span>`).join('')}</div>`:'<div class="small mut">Nessun partecipante con account collegato.</div>'}
+  ${au?`<div class="small mut" style="margin-top:8px">${au}</div>`:''}</div>`;
+ }
+ if(DEL())return`<div class="panel small" style="border-color:var(--ac)">🤝 Sei delegato per questa partita: inserisci gol e assist per tutti e, a fine partita, avvia le votazioni.</div>`;
+ return'';
+}
+function auditBox(m){
+ const a=m.audit;if(!a&&!(m.delegates||[]).length)return'';const d=(m.delegates||[]).filter(getP);
+ return`<div class="panel small mut"><b>Registro</b>${d.length?`<div>Delegati: ${d.map(id=>esc(nm(id))).join(', ')}</div>`:''}${a?auditLine('Risultato inserito da',a.result)+auditLine('Scheda chiusa da',a.closed)+auditLine('Votazioni avviate da',a.votes):''}</div>`;
+}
 function fmtClock(ms){const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 const elapsed=()=>{const L=S.live;return L.acc+(L.since?Date.now()-L.since:0)};
 const EVN={goal:['⚽','Gol'],pen:['🎯','Rigore segnato'],penmiss:['❌','Rigore sbagliato'],psave:['🧤','Rigore parato'],yellow:['🟨','Giallo'],red:['🟥','Rosso'],og:['🙈','Autogol']};
 function viewLive(){
  const L=S.live,[a,b]=scoreOf(L.events);
- return`<div class="panel"><div class="score"><div class="t">${esc(L.A.name)}</div><div class="n">${a} - ${b}</div><div class="t">${esc(L.B.name)}</div></div>
- <div class="row sp" style="margin-top:10px;justify-content:center"><span id="clock" style="font-size:22px;font-weight:800;font-variant-numeric:tabular-nums">${fmtClock(elapsed())}</span>${VA()?`<button class="btn sec sm" data-act="clk">${L.since?'Pausa':'Avvia'}</button>`:`<span class="tag">${L.since?'in corso':'in pausa'}</span>`}</div></div>
- ${VA()?`<div class="evgrid">${Object.entries(EVN).map(([k,[i,l]])=>`<button data-act="ev" data-k="${k}"><i>${i}</i>${l}</button>`).join('')}</div>`:''}
- <h3>Reti e assist</h3>${scoreTable(L.events,L)}<h3>Cronaca</h3>${L.events.length?L.events.slice().reverse().map(e=>{const p=getP(e.pid),as=e.ass&&getP(e.ass);return`<div class="ev"><span class="m">${e.min}'</span><span>${EVN[e.type][0]}</span><span class="grow"><b>${esc(p?.name)}</b> <span class="mut small">${e.team==='A'?esc(L.A.name):esc(L.B.name)}${evTxt(e)}</span></span>${VA()?`<span class="mut" data-act="evDel" data-id="${e.id}" style="cursor:pointer;padding:4px 8px">✕</span>`:''}</div>`}).join(''):'<div class="mut small">Nessun episodio.</div>'}
- ${VA()?`<div class="row" style="margin-top:18px"><button class="btn dan" data-act="abort">Annulla partita</button><button class="btn grow" data-act="endM">🏁 Termina e vota</button></div>`:''}`;
+ return`${delBox()}<div class="panel"><div class="score"><div class="t">${esc(L.A.name)}</div><div class="n">${a} - ${b}</div><div class="t">${esc(L.B.name)}</div></div>
+ <div class="row sp" style="margin-top:10px;justify-content:center"><span id="clock" style="font-size:22px;font-weight:800;font-variant-numeric:tabular-nums">${fmtClock(elapsed())}</span>${OP()?`<button class="btn sec sm" data-act="clk">${L.since?'Pausa':'Avvia'}</button>`:`<span class="tag">${L.since?'in corso':'in pausa'}</span>`}</div></div>
+ ${OP()?`<div class="evgrid">${Object.entries(EVN).map(([k,[i,l]])=>`<button data-act="ev" data-k="${k}"><i>${i}</i>${l}</button>`).join('')}</div>`:''}
+ <h3>Reti e assist</h3>${scoreTable(L.events,L)}<h3>Cronaca</h3>${L.events.length?L.events.slice().reverse().map(e=>{const p=getP(e.pid),as=e.ass&&getP(e.ass);return`<div class="ev"><span class="m">${e.min}'</span><span>${EVN[e.type][0]}</span><span class="grow"><b>${esc(p?.name)}</b> <span class="mut small">${e.team==='A'?esc(L.A.name):esc(L.B.name)}${evTxt(e)}</span></span>${OP()?`<span class="mut" data-act="evDel" data-id="${e.id}" style="cursor:pointer;padding:4px 8px">✕</span>`:''}</div>`}).join(''):'<div class="mut small">Nessun episodio.</div>'}
+ ${OP()?`<div class="row" style="margin-top:18px">${VA()?'<button class="btn dan" data-act="abort">Annulla partita</button>':''}<button class="btn grow" data-act="endM">🏁 Termina e vota</button></div>`:''}`;
 }
 let EV=null;
 function evModal(){
@@ -1070,7 +1103,7 @@ const evTxt=e=>{const as=e.ass&&getP(e.ass),cs=e.cs&&getP(e.cs),sh=e.sh&&getP(e.
 function viewRate(){
  const L=S.live,[a,b]=scoreOf(L.events);
  const list=T=>(L[T].played||L[T].pids).map(getP).filter(Boolean).map(p=>`<div class="sl" style="grid-template-columns:100px 1fr 34px"><span>${esc(p.name)}</span><input type="range" min="3" max="10" step="0.5" value="${L.ratings[p.id]}" data-rt="${p.id}"><b id="rt_${p.id}">${L.ratings[p.id]}</b></div>`).join('');
- return`<h2>Voti finali</h2><div class="panel"><div class="score"><div class="t">${esc(L.A.name)}</div><div class="n">${a} - ${b}</div><div class="t">${esc(L.B.name)}</div></div></div>
+ return`<h2>Voti finali</h2>${delBox()}<div class="panel"><div class="score"><div class="t">${esc(L.A.name)}</div><div class="n">${a} - ${b}</div><div class="t">${esc(L.B.name)}</div></div></div>
  <h3>${esc(L.A.name)}</h3>${list('A')}<h3>${esc(L.B.name)}</h3>${list('B')}
  <h3>Premi</h3><div class="panel">${AWARDS.map(([k,i,l])=>`<div class="row sp" style="padding:4px 0"><span>${i} ${l}</span><select data-aw="${k}" style="width:150px"><option value="">—</option>${[...(L.A.played||L.A.pids),...(L.B.played||L.B.pids)].filter(id=>getP(id)).map(id=>`<option value="${id}" ${(L.awards||{})[k]===id?'selected':''}>${esc(nm(id))}</option>`).join('')}</select></div>`).join('')}</div>
  <div class="panel small mut" style="margin-top:14px">Dopo il salvataggio si apre la <b>votazione di 48 ore</b>: ogni giocatore vota i compagni, la media (senza autovoto) si somma ai bonus (gol, assist, cartellini).</div>
@@ -1102,7 +1135,7 @@ function matchBody(m){
  return`<div class="row" style="gap:6px;justify-content:flex-end;margin-bottom:8px"><button class="btn sm" data-act="shareMatch" data-id="${m.id}">📤 Condividi</button>${VA()?`<button class="btn sec sm" data-act="meStart" data-id="${m.id}">✎ Modifica</button><button class="btn dan sm" data-act="delM" data-id="${m.id}">Elimina</button>`:''}</div>
  <div class="panel"><div class="small mut" style="text-align:center">${new Date(m.date).toLocaleString('it-IT')} · ${m.format} vs ${m.format}</div><div class="score"><div class="t">${esc(m.A.name)}</div><div class="n">${m.sa} - ${m.sb}</div><div class="t">${esc(m.B.name)}</div></div>
  <div style="text-align:center;margin-top:6px"><span class="bdg ${c}">${l}</span> <span class="small mut">Forza prevista ${m.predA.toFixed(0)} vs ${m.predB.toFixed(0)}</span></div>${mv&&!(m.awards&&m.awards.mvp)?`<div style="text-align:center;margin-top:8px">⭐ MVP: <b>${esc(mv.name)}</b> (${mr(m,mv.id)})</div>`:''}${aw}</div>
- ${voteBox(m)}
+ ${voteBox(m)}${VA()?auditBox(m):''}
  <h3>Reti e assist</h3>${m.events.length?scoreTable(m.events,m):''}<h3>Azioni salienti</h3>${m.events.length?evCols(m,false):'<div class="mut small">Nessun episodio.</div>'}
  ${mOpen(m)?`<div class="panel small mut" style="margin-top:8px">🗳️ Votazione in corso · voti visibili tra ${hLeft(m)}</div>`:(`<h3>Voti</h3><div class="teams"><div class="panel"><b class="small">${esc(m.A.name)}</b>${rt('A')}</div><div class="panel"><b class="small">${esc(m.B.name)}</b>${rt('B')}</div></div>\``)}`;
 }
@@ -1430,7 +1463,7 @@ function viewTeamsRO(){
 }
 function viewMatchTab(){
  const ev=viewEvents();
- if(S.live)return ev+(VA()?(S.live.stage==='rate'?viewRate():viewLive()):(S.live.stage==='rate'?`<div class="panel small mut">Partita conclusa: voti in corso.</div>`:`<h3>In diretta</h3>${viewLive()}`));
+ if(S.live)return ev+(OP()?(S.live.stage==='rate'?viewRate():viewLive()):(S.live.stage==='rate'?`<div class="panel small mut">Partita conclusa: voti in corso.</div>`:`<h3>In diretta</h3>${viewLive()}`));
  return ev+(VA()?viewSetup():viewTeamsRO());
 }
 /* ===================== NUOVA UI: helper, notifiche, classifiche, bacheca, consigli/bug ===================== */
@@ -1947,19 +1980,27 @@ const A={
   const a=su[SEL2.t].pids,b=su[d.t].pids,tmp=a[SEL2.i];a[SEL2.i]=b[i];b[i]=tmp;SEL2=null;save();render()},
  tmove:d=>{const su=S.setup;if(!SEL2)return;const from=su[SEL2.t].pids,id=from.splice(SEL2.i,1)[0];su[d.t].pids.push(id);SEL2=null;save();render()},
  start:()=>{const su=S.setup;if(!su.A.pids.length||!su.B.pids.length){toast('Squadre vuote');return}
-  S.live={stage:'live',format:su.format,A:JSON.parse(JSON.stringify(su.A)),B:JSON.parse(JSON.stringify(su.B)),events:[],acc:0,since:Date.now(),ratings:{},ev:su.ev||null};
+  const part=[...su.A.pids,...su.B.pids];
+  S.live={stage:'live',format:su.format,A:JSON.parse(JSON.stringify(su.A)),B:JSON.parse(JSON.stringify(su.B)),events:[],acc:0,since:Date.now(),ratings:{},ev:su.ev||null,mid:uid(),delegates:(su.delegates||[]).filter(id=>part.includes(id)&&getP(id)&&hasLink(id)).slice(0,3)};
   ['A','B'].forEach(T=>{const t=S.live[T];t.played=t.pids.filter(getP)});save();render()},
- clk:()=>{const L=S.live;if(L.since){L.acc+=Date.now()-L.since;L.since=null}else L.since=Date.now();save();render()},
- ev:d=>{const L=S.live;EV={type:d.k,team:'A',pid:null,ass:null,cs:null,sh:null};evModal()},
+ delT:d=>{if(!VA())return;const t=S.live||S.setup;if(!t||!t.A||!t.B)return;
+  if(!t.A.pids.concat(t.B.pids).includes(d.id)||!getP(d.id))return;
+  t.delegates=(t.delegates||[]).filter(getP);const i=t.delegates.indexOf(d.id);
+  if(i>=0)t.delegates.splice(i,1);
+  else{if(!hasLink(d.id)){toast('Il giocatore non ha un account collegato');return}if(t.delegates.length>=3){toast('Massimo 3 delegati');return}t.delegates.push(d.id)}
+  if(S.live&&!S.live.mid)S.live.mid=uid();
+  save();render()},
+ clk:()=>{const L=S.live;if(!L||!OP())return;if(L.since){L.acc+=Date.now()-L.since;L.since=null}else L.since=Date.now();save();render()},
+ ev:d=>{const L=S.live;if(!L||!OP())return;EV={type:d.k,team:'A',pid:null,ass:null,cs:null,sh:null};evModal()},
  evTeam:d=>{EV.team=d.t;EV.pid=null;EV.ass=null;EV.cs=null;EV.sh=null;evModal()},
  evCs:d=>{EV.cs=d.id||null;evModal()},
  evSh:d=>{EV.sh=d.id||null;evModal()},
  evPl:d=>{EV.pid=d.id;if(EV.ass===d.id)EV.ass=null;evModal()},
  evAs:d=>{EV.ass=d.id||null;evModal()},
- evOk:()=>{const L=S.live;{const e={id:uid(),type:EV.type,team:EV.team,pid:EV.pid,ass:EV.type==='goal'?EV.ass:null,min:Math.floor(elapsed()/60000)+1};if(EV.cs&&['pen','penmiss','psave'].includes(EV.type))e.cs=EV.cs;if(EV.sh&&EV.type==='psave')e.sh=EV.sh;L.events.push(e)}EV=null;save();closeModal();render()},
- evDel:d=>{S.live.events=S.live.events.filter(e=>e.id!==d.id);save();render()},
+ evOk:()=>{const L=S.live;if(!L||!OP()||!EV){closeModal();return}{const e={id:uid(),type:EV.type,team:EV.team,pid:EV.pid,ass:EV.type==='goal'?EV.ass:null,min:Math.floor(elapsed()/60000)+1};if(EV.cs&&['pen','penmiss','psave'].includes(EV.type))e.cs=EV.cs;if(EV.sh&&EV.type==='psave')e.sh=EV.sh;L.events.push(e)}EV=null;save();closeModal();render()},
+ evDel:d=>{if(!S.live||!OP())return;S.live.events=S.live.events.filter(e=>e.id!==d.id);save();render()},
  abort:()=>ASK('Annullare la partita in corso?',()=>{S.live=null;save();render()}),
- endM:()=>{const L=S.live;if(L.since){L.acc+=Date.now()-L.since;L.since=null}L.stage='rate';
+ endM:()=>{const L=S.live;if(!L||!OP())return;if(L.since){L.acc+=Date.now()-L.since;L.since=null}L.stage='rate';
   ['A','B'].forEach(T=>{const t=L[T],pl=new Set(t.played||[]);
    L.events.forEach(e=>{const own=e.team===T;if(own){if(e.pid&&t.pids.includes(e.pid))pl.add(e.pid);if(e.ass&&t.pids.includes(e.ass))pl.add(e.ass)}});
    t.played=t.pids.filter(getP);t.played.forEach(id=>{if(L.ratings[id]==null)L.ratings[id]=suggestRating(L,id,T)})});
@@ -1968,18 +2009,34 @@ const A={
    if(!aw.mvp)aw.mvp=best(id=>L.ratings[id]||0)||'';
    if(!aw.bomber)aw.bomber=best(id=>L.events.filter(e=>e.pid===id&&(e.type==='goal'||e.type==='pen')).length)||'';
    if(!aw.assist)aw.assist=best(id=>L.events.filter(e=>e.ass===id).length)||''}save();render();window.scrollTo(0,0)},
- backLive:()=>{S.live.stage='live';save();render()},
+ backLive:()=>{if(!S.live||!OP())return;S.live.stage='live';save();render()},
  saveM:()=>{
+  if(!S.live){toast('Le votazioni di questa partita sono già state avviate');render();return}
+  if(!OP())return;
+  if(S.live.mid&&S.matches.some(x=>x.id===S.live.mid)){const a=(S.matches.find(x=>x.id===S.live.mid).audit||{}).votes;toast('Votazioni già avviate'+(a?' da '+(a.by&&getP(a.by)?nm(a.by):a.name||'?'):''),5000);return}
   const L=S.live,[sa,sb]=scoreOf(L.events),fm=L.format,gk={},lu={};
   ['A','B'].forEach(T=>{const sl=slotsOf(fm,L[T].formation);lu[T]=assign(L[T].pids,sl);gk[T]=lu[T][0]});
   const pA=lineRating(lu.A,slotsOf(fm,L.A.formation)),pB=lineRating(lu.B,slotsOf(fm,L.B.formation));
   let motm=null,best=-1;Object.entries(L.ratings).forEach(([id,v])=>{if(v>best){best=v;motm=id}});const aw=Object.assign({},L.awards||{});if(aw.mvp)motm=aw.mvp;
-  const m={id:uid(),date:Date.now(),format:fm,A:{name:L.A.name,formation:L.A.formation,pids:L.A.pids,played:L.A.played},B:{name:L.B.name,formation:L.B.formation,pids:L.B.pids,played:L.B.played},events:L.events,ratings:L.ratings,sa,sb,gk,motm,predA:pA,predB:pB,evo:{},awards:aw,ovrs:{}};
+  const m={id:L.mid||uid(),date:Date.now(),format:fm,A:{name:L.A.name,formation:L.A.formation,pids:L.A.pids,played:L.A.played},B:{name:L.B.name,formation:L.B.formation,pids:L.B.pids,played:L.B.played},events:L.events,ratings:L.ratings,sa,sb,gk,motm,predA:pA,predB:pB,evo:{},awards:aw,ovrs:{}};
   m.vote={until:Date.now()+H48};
+  {const me=myPid(),w={by:me||null,name:me?nm(me):'Admin',at:Date.now()};m.delegates=(L.delegates||[]).slice();m.audit={result:(L.audit&&L.audit.result)||null,closed:w,votes:w}}
   computeEff();S.players.forEach(p=>{m.ovrs[p.id]=ovr(p)});
-  {const dt=e=>Math.abs(new Date(e.when).getTime()-m.date),ev=(L.ev&&S.events.find(e=>e.id===L.ev))||S.events.filter(e=>e.status!=='closed'&&dt(e)<18*3600e3).sort((a,b)=>dt(a)-dt(b))[0];if(ev){ev.status='closed';ev.match=m.id;m.ev=ev.id}}
+  const dt=e=>Math.abs(new Date(e.when).getTime()-m.date),ev=(L.ev&&S.events.find(e=>e.id===L.ev))||S.events.filter(e=>e.status!=='closed'&&dt(e)<18*3600e3).sort((a,b)=>dt(a)-dt(b))[0];
+  const notify=()=>NT('rate_request','🗳️ Vota la partita!',`${m.A.name} ${m.sa}-${m.sb} ${m.B.name} · hai 48 ore per votare i compagni`,'./?mid='+m.id,[...m.A.played,...m.B.played].filter(id=>getP(id)));
+  if(ev)m.ev=ev.id;
+  if(!ADM){ /* delegato: chiusura atomica lato server (una sola volta), dopo i salvataggi già in coda */
+   if(SAVING)return;SAVING=true;toast('Salvataggio…',8000);
+   enqueue(async()=>{try{
+    const r=await delegRpc('delegate_close_match',{p_match:m,p_event:m.ev||null}),mm=r&&r.id?r:m;
+    if(ev){ev.status='closed';ev.match=mm.id}
+    S.matches=S.matches.filter(x=>x.id!==mm.id);S.matches.push(mm);S.live=null;S.setup.A=S.setup.B=null;PREP=false;S.ui.tab='calcio';S.ui.sub.calcio='res';S.ui.mid=null;OPENM=mm.id;
+    save();render();window.scrollTo(0,0);notify();toast('Votazioni avviate ✓');
+   }catch(e){toast(delegErr(e),7000);render()}finally{SAVING=false}});
+   return}
+  if(ev){ev.status='closed';ev.match=m.id}
   S.matches.push(m);S.live=null;S.setup.A=S.setup.B=null;PREP=false;S.ui.tab='calcio';S.ui.sub.calcio='res';S.ui.mid=null;OPENM=m.id;save();render();window.scrollTo(0,0);
-  NT('rate_request','🗳️ Vota la partita!',`${m.A.name} ${sa}-${sb} ${m.B.name} · hai 48 ore per votare i compagni`,'./?mid='+m.id,[...m.A.played,...m.B.played].filter(id=>getP(id)))},
+  notify()},
  /* risultati */
  
  meStart:d=>{const m=S.matches.find(x=>x.id===d.id);if(!m)return;MEDIT=JSON.parse(JSON.stringify(m));MEDIT.ratings=MEDIT.ratings||{};MEDIT.events=MEDIT.events||[];S.ui.mid=m.id;render();window.scrollTo(0,0)},
