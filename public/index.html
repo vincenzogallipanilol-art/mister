@@ -571,12 +571,15 @@ const GROUPS=[
 const KEYS=[],LBL={};GROUPS.forEach(g=>g.stats.forEach(s=>{KEYS.push(s[0]);LBL[s[0]]=s[1]}));
 const GKK=['div','han','kic','ref','gpo'];
 const DEF={};KEYS.forEach(k=>DEF[k]=GKK.includes(k)?25:50);
-const VERSION='1.11.0';
+const VERSION='1.11.1';
 /* Cronologia aggiornamenti: aggiungi una voce in cima ad ogni release e aggiorna VERSION sopra.
    Voce = [tipo, testo, soloAdmin?]  ·  tipo: 'new' novità · 'imp' miglioramento · 'bug' correzione.
    Le voci soloAdmin (3° elemento true) NON compaiono mai nelle notifiche né ai giocatori. */
 const CLT={new:['✨','Novità','novità'],imp:['🔧','Miglioramenti','miglioramenti'],bug:['🐞','Correzioni','bug risolti']};
 const CHANGELOG=[
+ {v:'1.11.1',d:'14 dic 2026',items:[
+  ['imp','Modifica partita: niente più minuti. Tocca un giocatore e inserisci i suoi bonus (gol, assist, rigori, cartellini, autogol) con + e −',1]
+ ].map(x=>x[2]?[x[0],x[1],true]:x)},
  {v:'1.11.0',d:'14 dic 2026',items:[
   ['imp','Nuova grafica: font Oswald/Inter, header con titolo della sezione e iniziali del tuo giocatore, barra di navigazione, bottoni, pannelli e selettori ridisegnati'],
   ['new','Partite già giocate: l\'admin può inserirle a posteriori (data, risultato, azioni, voti, presenti, premi) partendo da «Inserisci partita già giocata» nella schermata squadre',1],
@@ -1194,6 +1197,27 @@ function matchBody(m){
 }
 
 /* avvia la finestra di voto (48h) su una partita già salvata, con traccia e notifica "Voti" */
+const PBK=[['goal','⚽','Gol'],['ass','🅰️','Assist'],['pen','🎯','Rigori segnati'],['penmiss','❌','Rigori sbagliati'],['psave','🧤','Rigori parati'],['pcon','🚫','Rigori causati'],['yellow','🟨','Gialli'],['red','🟥','Rossi'],['og','🙈','Autogol']];
+const pbCount=(m,id,k)=>m.events.filter(e=>k==='ass'?e.ass===id:k==='pcon'?e.cs===id:(e.pid===id&&e.type===k)).length;
+const pbTeam=(m,id)=>(m.A.played||m.A.pids).includes(id)?'A':'B';
+let PB=null;
+function pbModal(){
+ const m=MEDIT,id=PB.id;
+ openModal(`<h2>${esc(nm(id))}</h2><div class="small mut" style="margin:-4px 0 8px">${esc(m[pbTeam(m,id)].name)} · bonus portati alla squadra</div>${PBK.map(([k,i,l])=>`<div class="row sp" style="padding:7px 0;border-bottom:1px solid var(--line)"><span>${i} ${l}</span><span class="row" style="gap:10px"><button class="btn sec sm" data-act="pbStep" data-k="${k}" data-d="-1" style="min-width:36px">−</button><b id="pb_${k}" style="min-width:20px;text-align:center;font-size:18px">${PB.c[k]}</b><button class="btn sm" data-act="pbStep" data-k="${k}" data-d="1" style="min-width:36px">+</button></span></div>`).join('')}`,
+ `<div class="row"><button class="btn grow" data-act="pbSave">Salva</button><button class="btn sec" data-act="closeM">Annulla</button></div>`);
+}
+function pbApply(m,id,c){
+ const T=pbTeam(m,id),O=T==='A'?'B':'A';let cap=false;
+ ['goal','pen','penmiss','psave','yellow','red','og'].forEach(k=>{
+  const cur=m.events.filter(e=>e.pid===id&&e.type===k),n=c[k];
+  if(n<cur.length){const rm=new Set(cur.slice(n).map(e=>e.id));m.events=m.events.filter(e=>!rm.has(e.id))}
+  else for(let i=cur.length;i<n;i++)m.events.push({id:uid(),type:k,team:T,pid:id,ass:null,min:null})});
+ m.events.forEach(e=>{if(e.ass===id)e.ass=null;if(e.cs===id)e.cs=null});
+ const fill=(list,f,n)=>{let k=0;for(const e of list){if(k>=n)break;f(e);k++}if(k<n)cap=true};
+ fill(m.events.filter(e=>e.type==='goal'&&e.team===T&&e.pid!==id&&!e.ass),e=>e.ass=id,c.ass);
+ fill(m.events.filter(e=>(e.type==='pen'||e.type==='penmiss')&&e.team===O&&!e.cs),e=>e.cs=id,c.pcon);
+ return cap;
+}
 function startVotes(m){
  const me=myPid(),w={by:me||null,name:me?nm(me):'Admin',at:Date.now()};
  m.vote={until:Date.now()+H48};m.audit=Object.assign({},m.audit||{},{votes:w});
@@ -1208,7 +1232,7 @@ function viewMatchEdit(){
  <div class="row" style="gap:8px"><div class="grow"><label>Squadra A</label><input type="text" id="meA" value="${esc(m.A.name)}"></div><div class="grow"><label>Squadra B</label><input type="text" id="meB" value="${esc(m.B.name)}"></div></div>
  <label>Risultato</label><div class="row" style="gap:8px"><input type="number" id="meSa" value="${m.sa}" min="0" style="text-align:center;font-size:20px;font-weight:800"><b>–</b><input type="number" id="meSb" value="${m.sb}" min="0" style="text-align:center;font-size:20px;font-weight:800"></div>
  <div class="small mut" style="margin-top:4px">Si aggiorna in automatico se aggiungi o togli gol nella cronaca.</div></div>
- <h3>Azioni salienti</h3><div class="small mut" style="margin:-4px 0 8px">Tocca un'azione per modificarla: giocatore, assist, rigore, minuto.</div><div class="panel">${evCols(m,true)}</div>
+ <h3>Bonus giocatori</h3><div class="small mut" style="margin:-4px 0 8px">Tocca un giocatore per inserire gol, assist e altri bonus.</div><div class="panel">${['A','B'].map(T=>`<div class="small" style="font-weight:700;margin:6px 0 2px">${esc(m[T].name)}</div>${pl(T).map(id=>{const sm=PBK.map(([k,i])=>{const n=pbCount(m,id,k);return n?i+(n>1?n:''):''}).filter(Boolean).join(' ');return`<div class="row sp" data-act="pbOpen" data-id="${id}" style="padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer"><span>${esc(nm(id))}</span><span class="small ${sm?'':'mut'}">${sm||'—'} ›</span></div>`}).join('')}`).join('')}</div>
  <h3>Voti</h3><div class="teams"><div class="panel"><b class="small">${esc(m.A.name)}</b>${rt('A')}</div><div class="panel"><b class="small">${esc(m.B.name)}</b>${rt('B')}</div></div>
  <h3>Presenti (${pl('A').length+pl('B').length})</h3><div class="panel"><div class="small mut" style="margin-bottom:8px">Titolari e panchinari: chi è attivo vota, viene votato e conta le presenze. Tocca per togliere o rimettere.</div>${['A','B'].map(T=>`<div class="small" style="font-weight:700;margin:6px 0 4px">${esc(m[T].name)}</div><div class="row wrap">${m[T].pids.filter(getP).map(id=>`<span class="chip ${(m[T].played||m[T].pids).includes(id)?'on':''}" data-act="meTog" data-t="${T}" data-id="${id}">${esc(nm(id))}</span>`).join('')}</div>`).join('')}</div>
  <h3>Premi</h3><div class="panel">${AWARDS.map(([k,i,l])=>`<div class="row sp" style="padding:4px 0"><span>${i} ${l}${AWARDS.find(a=>a[0]===k)[3]?'':' <span class="small mut">(disattivo)</span>'}</span><select data-maw="${k}" style="width:150px"><option value="">—</option>${all.map(([id])=>`<option value="${id}" ${(m.awards||{})[k]===id?'selected':''}>${esc(nm(id))}</option>`).join('')}</select></div>`).join('')}</div>
@@ -2117,6 +2141,9 @@ const A={
   if(pen&&EE.cs)ev.cs=EE.cs;if(EE.type==='psave'&&EE.sh)ev.sh=EE.sh;
   if(EE.i>=0)MEDIT.events[EE.i]=ev;else MEDIT.events.push(ev);
   MEDIT.events.sort((a,b)=>(a.min||0)-(b.min||0));[MEDIT.sa,MEDIT.sb]=scoreOf(MEDIT.events);EE=null;closeModal();const y=window.scrollY;render();window.scrollTo(0,y)},
+ pbOpen:d=>{meSync();PB={id:d.id,c:{}};PBK.forEach(([k])=>PB.c[k]=pbCount(MEDIT,d.id,k));pbModal()},
+ pbStep:d=>{if(!PB)return;const v=Math.max(0,Math.min(20,PB.c[d.k]+(+d.d)));PB.c[d.k]=v;const el=document.getElementById('pb_'+d.k);if(el)el.textContent=v},
+ pbSave:()=>{if(!PB||!MEDIT)return;const cap=pbApply(MEDIT,PB.id,PB.c);[MEDIT.sa,MEDIT.sb]=scoreOf(MEDIT.events);PB=null;closeModal();const y=window.scrollY;render();window.scrollTo(0,y);if(cap)toast('Assist/rigori causati limitati a gol e rigori disponibili',4500)},
  pastNew:()=>{if(!VA())return;const su=S.setup;if(!su.A||!su.B||!su.A.pids.length||!su.B.pids.length){toast('Genera prima le squadre');return}
   const fm=su.format,gk={},lu={};['A','B'].forEach(T=>{const sl=slotsOf(fm,su[T].formation);lu[T]=assign(su[T].pids,sl);gk[T]=lu[T][0]});
   const d=new Date();d.setDate(d.getDate()-1);d.setHours(21,0,0,0);
